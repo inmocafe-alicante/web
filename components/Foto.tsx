@@ -27,7 +27,10 @@ export function Foto({ foto, alt, sizes, prioridad, className, children }: Props
         src={foto.src}
         alt={alt}
         fill
-        priority={prioridad}
+        // Foto principal de la página (LCP): se precarga y se pide primero.
+        preload={prioridad}
+        fetchPriority={prioridad ? 'high' : undefined}
+        loading={prioridad ? 'eager' : 'lazy'}
         sizes={sizes}
         style={{ objectFit: 'cover', objectPosition: foto.foco }}
       />

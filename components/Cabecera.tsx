@@ -24,7 +24,7 @@ export function Cabecera({ idioma }: { idioma: Idioma }) {
     <header className={estilos.cabecera}>
       <div className={estilos.fila}>
         <Link href={ruta('/', idioma)} className={estilos.logo} aria-label={`${d.nombreSitio} · ${d.inicio}`}>
-          <Image src="/marca/logo-crema.png" alt="" width={68} height={52} priority />
+          <Image src="/marca/logo-crema.png" alt="" width={68} height={52} preload />
         </Link>
         <nav aria-label={d.menuPrincipal} className={estilos.navEscritorio}>
           <ul>

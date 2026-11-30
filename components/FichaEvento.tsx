@@ -1,8 +1,7 @@
-import Link from 'next/link';
-import type { Evento, Idioma } from '@/content/tipos';
-import { diccionario, ruta } from '@/lib/i18n';
+import type { Evento, Idioma, Sesion } from '@/content/tipos';
+import type { Lector } from '@/content/bloques';
+import { diccionario } from '@/lib/i18n';
 import { duracion, fechaLarga, plazasLibres, proximasSesiones } from '@/lib/formato';
-import { FUNCIONES } from '@/lib/sitio';
 import { Avisame } from './Avisame';
 import { Foto } from './Foto';
 import ui from './ui.module.css';
@@ -19,22 +18,27 @@ export function Cuando({ evento, idioma }: { evento: Evento; idioma: Idioma }) {
   );
 }
 
-export function FichaEvento({ evento, idioma }: { evento: Evento; idioma: Idioma }) {
+interface Props {
+  evento: Evento;
+  sesiones: Sesion[];
+  idioma: Idioma;
+  c: Lector;
+  /** «Avísame» abierto (ver avisameAbierto en lib/sitio). */
+  avisame: boolean;
+}
+
+export function FichaEvento({ evento, sesiones, idioma, c, avisame }: Props) {
   const d = diccionario(idioma);
-  const proximas = proximasSesiones(evento);
+  const proximas = proximasSesiones(evento, sesiones);
   return (
     <article className={estilos.ficha}>
       <div className={estilos.fichaIntro}>
-        <p className={ui.nota}>{evento.nota[idioma]}</p>
+        {evento.nota && <p className={ui.nota}>{evento.nota[idioma]}</p>}
         <h2>{evento.nombre[idioma]}</h2>
         <p className={ui.texto}>{evento.entradilla[idioma]}</p>
       </div>
 
-      <Foto
-        foto={evento.foto}
-        alt={evento.fotoAlt[idioma]}
-        sizes="(min-width: 700px) 640px, calc(100vw - 40px)"
-      />
+      <Foto foto={evento.foto} alt={evento.fotoAlt?.[idioma] ?? ''} sizes="(min-width: 700px) 640px, calc(100vw - 40px)" />
 
       <dl className={ui.datos}>
         <div className={ui.dato}>
@@ -43,29 +47,42 @@ export function FichaEvento({ evento, idioma }: { evento: Evento; idioma: Idioma
             <Cuando evento={evento} idioma={idioma} />
           </dd>
         </div>
-        <div className={ui.dato}>
-          <dt>{d.eventos.duracion}</dt>
-          <dd>{duracion(evento.duracionMinutos, idioma)}</dd>
-        </div>
+        {evento.duracionMinutos !== null && (
+          <div className={ui.dato}>
+            <dt>{d.eventos.duracion}</dt>
+            <dd>{duracion(evento.duracionMinutos, idioma)}</dd>
+          </div>
+        )}
         {evento.precioEuros !== null && (
           <div className={ui.dato}>
             <dt>{d.eventos.entrada}</dt>
             <dd>
               {d.eventos.precio(evento.precioEuros)} {d.eventos.porPersona}
-              <span className={estilos.incluye}>{evento.incluye[idioma]}</span>
+              {evento.incluye && <span className={estilos.incluye}>{evento.incluye[idioma]}</span>}
             </dd>
           </div>
         )}
       </dl>
 
-      <section aria-labelledby={`como-${evento.slug}`}>
-        <h3 id={`como-${evento.slug}`}>{d.eventos.comoFunciona}</h3>
-        <ol className={estilos.pasos}>
-          {evento.pasos.map((p, i) => (
-            <li key={i}>{p[idioma]}</li>
-          ))}
-        </ol>
-      </section>
+      {evento.paraQuien && (
+        <section aria-labelledby={`para-${evento.slug}`}>
+          <h3 id={`para-${evento.slug}`}>{d.eventos.paraQuien}</h3>
+          <p className={ui.texto} style={{ marginTop: 12 }}>
+            {evento.paraQuien[idioma]}
+          </p>
+        </section>
+      )}
+
+      {evento.pasos.length > 0 && (
+        <section aria-labelledby={`como-${evento.slug}`}>
+          <h3 id={`como-${evento.slug}`}>{d.eventos.comoFunciona}</h3>
+          <ol className={estilos.pasos}>
+            {evento.pasos.map((p, i) => (
+              <li key={i}>{p[idioma]}</li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       {proximas.length > 0 ? (
         <section aria-labelledby={`fechas-${evento.slug}`}>
@@ -73,17 +90,14 @@ export function FichaEvento({ evento, idioma }: { evento: Evento; idioma: Idioma
           <ul className={estilos.fechas}>
             {proximas.map((s) => {
               const libres = plazasLibres(s);
+              // La inscripción («Apúntate») llega en la fase 3: hasta entonces, fecha y plazas.
               return (
-                <li key={s.fecha} className={ui.tarjeta2}>
+                <li key={s.id} className={ui.tarjeta2}>
                   <p className={estilos.fecha}>
                     {fechaLarga(s.fecha, idioma)} · {s.horaInicio}
+                    {s.horaFin ? `–${s.horaFin}` : ''}
                   </p>
                   <p className={estilos.plazas}>{libres > 0 ? d.eventos.quedanPlazas(libres) : d.eventos.completo}</p>
-                  {libres > 0 && (
-                    <Link className={ui.boton} href={ruta(`/eventos/${evento.slug}/${s.fecha}`, idioma)}>
-                      {d.botones.apuntate}
-                    </Link>
-                  )}
                 </li>
               );
             })}
@@ -93,7 +107,7 @@ export function FichaEvento({ evento, idioma }: { evento: Evento; idioma: Idioma
         <p className={estilos.porAnunciar}>{d.eventos.fechaPorAnunciar}</p>
       )}
 
-      {FUNCIONES.avisame && <Avisame evento={evento} idioma={idioma} />}
+      {avisame && <Avisame evento={evento} idioma={idioma} c={c} />}
     </article>
   );
 }

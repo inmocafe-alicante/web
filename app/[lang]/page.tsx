@@ -1,38 +1,48 @@
 import Link from 'next/link';
 import type { Idioma } from '@/content/tipos';
-import { ajustes, contenidos, eventos } from '@/content/contenido';
 import { Foto } from '@/components/Foto';
 import { Icono } from '@/components/Icono';
 import { ConAcento } from '@/components/Textos';
 import { Cuando } from '@/components/FichaEvento';
+import { datosWeb } from '@/lib/datos';
 import { diccionario, ruta } from '@/lib/i18n';
 import { fechaLarga, plazasLibres, proximasSesiones, resumenHorario } from '@/lib/formato';
-import { FUNCIONES, metadatos } from '@/lib/sitio';
+import { avisameAbierto, FUNCIONES, metadatosWeb } from '@/lib/sitio';
 import ui from '@/components/ui.module.css';
 import ev from '@/components/Eventos.module.css';
 import estilos from './inicio.module.css';
 
 export async function generateMetadata({ params }: PageProps<'/[lang]'>) {
   const { lang } = await params;
-  return metadatos(lang as Idioma, '/');
+  return metadatosWeb(lang as Idioma, '/');
 }
+
+/** Rutas de los cuatro accesos del bloque «Inmo + café» (sus textos, en el panel). */
+const ACCESOS = ['/espacio', '/espacio', '/eventos', '/tablon'];
 
 export default async function Inicio({ params }: PageProps<'/[lang]'>) {
   const idioma = (await params).lang as Idioma;
   const d = diccionario(idioma);
-  const c = contenidos.inicio;
-  const activos = eventos.filter((e) => e.activo).sort((a, b) => a.orden - b.orden);
+  const { c, eventos, sesiones, ajustes } = await datosWeb();
+  const t = (clave: string) => c.texto(clave)?.[idioma];
+  const avisame = avisameAbierto(c);
+  const accesos = ACCESOS.map((r, i) => ({ ruta: r, titulo: t(`inicio.acceso${i + 1}Titulo`), subtitulo: t(`inicio.acceso${i + 1}Subtitulo`) })).filter(
+    (a) => a.titulo,
+  );
+  const direccion = [ajustes.direccion.calle, ajustes.direccion.ciudad].filter(Boolean).join(' · ');
 
   return (
     <>
       {/* 1. Entrada */}
       <section className={`${ui.contenedor} ${estilos.entrada}`}>
         <div className={estilos.entradaTexto}>
-          <p className={ui.etiqueta}>{c.etiqueta[idioma]}</p>
-          <h1 className={estilos.titular}>
-            <ConAcento texto={c.titulo[idioma]} />
-          </h1>
-          <p className={ui.texto}>{c.texto[idioma]}</p>
+          {t('inicio.etiqueta') && <p className={ui.etiqueta}>{t('inicio.etiqueta')}</p>}
+          {t('inicio.titulo') && (
+            <h1 className={estilos.titular}>
+              <ConAcento texto={t('inicio.titulo')!} />
+            </h1>
+          )}
+          {t('inicio.texto') && <p className={ui.texto}>{t('inicio.texto')}</p>}
           <div className={ui.botones}>
             <Link href={ruta('/eventos', idioma)} className={ui.boton}>
               {d.botones.verEventos}
@@ -42,36 +52,44 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
             </Link>
           </div>
         </div>
-        <div className={estilos.entradaFoto}>
-          <Foto
-            foto={c.foto}
-            alt={c.fotoAlt[idioma]}
-            sizes="(min-width: 1100px) 520px, (min-width: 900px) 47vw, calc(100vw - 40px)"
-            prioridad
-          >
-            <div className={estilos.velo} aria-hidden="true" />
-            <p className={`${ui.nota} ${estilos.notaFoto}`} lang="es">
-              {c.notaFoto[idioma]}
-            </p>
-          </Foto>
-        </div>
+        {c.foto('inicio.foto') && (
+          <div className={estilos.entradaFoto}>
+            <Foto
+              foto={c.foto('inicio.foto')}
+              alt={t('inicio.fotoAlt') ?? ''}
+              sizes="(min-width: 1100px) 520px, (min-width: 900px) 47vw, calc(100vw - 40px)"
+              prioridad
+            >
+              {t('inicio.notaFoto') && (
+                <>
+                  <div className={estilos.velo} aria-hidden="true" />
+                  <p className={`${ui.nota} ${estilos.notaFoto}`} lang="es">
+                    {t('inicio.notaFoto')}
+                  </p>
+                </>
+              )}
+            </Foto>
+          </div>
+        )}
       </section>
 
       {/* 2. Así funciona — Inmo + café */}
       <section className={ui.seccion} aria-labelledby="concepto">
         <div className={ui.contenedor}>
-          <p className={ui.etiqueta}>{c.conceptoEtiqueta[idioma]}</p>
-          <h2 id="concepto" className={estilos.h2}>
-            <ConAcento texto={c.conceptoTitulo[idioma]} />
-          </h2>
+          {t('inicio.conceptoEtiqueta') && <p className={ui.etiqueta}>{t('inicio.conceptoEtiqueta')}</p>}
+          {t('inicio.conceptoTitulo') && (
+            <h2 id="concepto" className={estilos.h2}>
+              <ConAcento texto={t('inicio.conceptoTitulo')!} />
+            </h2>
+          )}
           <div className={estilos.concepto}>
             <div className={`${ui.tarjeta} ${estilos.pieza}`}>
               <span className={estilos.icono}>
                 <Icono nombre="edificio" tamano={32} />
               </span>
-              <p className={ui.nota}>{c.inmoNota[idioma]}</p>
-              <h3>{c.inmoTitulo[idioma]}</h3>
-              <p className={ui.texto}>{c.inmoTexto[idioma]}</p>
+              {t('inicio.inmoNota') && <p className={ui.nota}>{t('inicio.inmoNota')}</p>}
+              {t('inicio.inmoTitulo') && <h3>{t('inicio.inmoTitulo')}</h3>}
+              {t('inicio.inmoTexto') && <p className={ui.texto}>{t('inicio.inmoTexto')}</p>}
             </div>
             <span className={estilos.mas} aria-hidden="true">
               +
@@ -80,93 +98,95 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
               <span className={estilos.icono}>
                 <Icono nombre="taza" tamano={32} />
               </span>
-              <p className={ui.nota}>{c.cafeNota[idioma]}</p>
-              <h3>{c.cafeTitulo[idioma]}</h3>
-              <p className={ui.texto}>{c.cafeTexto[idioma]}</p>
+              {t('inicio.cafeNota') && <p className={ui.nota}>{t('inicio.cafeNota')}</p>}
+              {t('inicio.cafeTitulo') && <h3>{t('inicio.cafeTitulo')}</h3>}
+              {t('inicio.cafeTexto') && <p className={ui.texto}>{t('inicio.cafeTexto')}</p>}
             </div>
             <span className={estilos.igual} aria-hidden="true">
               =
             </span>
             <div className={estilos.resultado}>
-              <h3>{c.resultadoTitulo[idioma]}</h3>
-              <ul className={estilos.accesos}>
-                {c.accesos.map((a) => (
-                  <li key={a.titulo.es}>
-                    <Link href={ruta(a.ruta, idioma)}>
-                      <strong>{a.titulo[idioma]}</strong>
-                      <span>{a.subtitulo[idioma]}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              {t('inicio.resultadoTitulo') && <h3>{t('inicio.resultadoTitulo')}</h3>}
+              {accesos.length > 0 && (
+                <ul className={estilos.accesos}>
+                  {accesos.map((a, i) => (
+                    <li key={i}>
+                      <Link href={ruta(a.ruta, idioma)}>
+                        <strong>{a.titulo}</strong>
+                        {a.subtitulo && <span>{a.subtitulo}</span>}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </div>
         </div>
       </section>
 
       {/* 3. Esta semana — Próximos eventos */}
-      <section className={`${ui.seccion} ${ui.banda}`} aria-labelledby="proximos">
-        <div className={ui.contenedor}>
-          <p className={ui.etiqueta}>{c.eventosEtiqueta[idioma]}</p>
-          <h2 id="proximos" className={estilos.h2}>
-            {c.eventosTitulo[idioma]}
-          </h2>
-          <ul className={ev.lista}>
-            {activos.map((e) => {
-              const sesion = proximasSesiones(e)[0];
-              return (
-                <li key={e.slug} className={ev.tarjeta}>
-                  <p className={ev.fecha}>
-                    {sesion ? `${fechaLarga(sesion.fecha, idioma)} · ${sesion.horaInicio}` : d.eventos.fechaPorAnunciar}
-                  </p>
-                  <h3>
-                    <Link href={ruta(`/eventos/${e.slug}`, idioma)} className={ev.enlaceTarjeta}>
-                      {e.nombre[idioma]}
-                    </Link>
-                  </h3>
-                  {sesion ? (
-                    <>
-                      <p className={ev.plazas}>{d.eventos.quedanPlazas(plazasLibres(sesion))}</p>
-                      <Link className={`${ui.boton} ${ev.accion}`} href={ruta(`/eventos/${e.slug}/${sesion.fecha}`, idioma)}>
-                        {d.botones.apuntate}
+      {eventos.length > 0 && (
+        <section className={`${ui.seccion} ${ui.banda}`} aria-labelledby="proximos">
+          <div className={ui.contenedor}>
+            {t('inicio.eventosEtiqueta') && <p className={ui.etiqueta}>{t('inicio.eventosEtiqueta')}</p>}
+            <h2 id="proximos" className={estilos.h2}>
+              {t('inicio.eventosTitulo') ?? d.menu.eventos}
+            </h2>
+            <ul className={ev.lista}>
+              {eventos.map((e) => {
+                const sesion = proximasSesiones(e, sesiones)[0];
+                const libres = sesion ? plazasLibres(sesion) : 0;
+                return (
+                  <li key={e.slug} className={ev.tarjeta}>
+                    <p className={ev.fecha}>
+                      {sesion ? `${fechaLarga(sesion.fecha, idioma)} · ${sesion.horaInicio}` : d.eventos.fechaPorAnunciar}
+                    </p>
+                    <h3>
+                      <Link href={ruta(`/eventos/${e.slug}`, idioma)} className={ev.enlaceTarjeta}>
+                        {e.nombre[idioma]}
                       </Link>
-                    </>
-                  ) : (
-                    <>
-                      <p className={ev.plazas}>
-                        <Cuando evento={e} idioma={idioma} />
-                      </p>
-                      {FUNCIONES.avisame && (
-                        <Link className={`${ui.boton} ${ev.accion}`} href={`${ruta(`/eventos/${e.slug}`, idioma)}#avisame`}>
-                          {d.botones.avisame}
-                        </Link>
-                      )}
-                    </>
-                  )}
-                  {/* Toda la tarjeta es enlace a la ficha (el del título se extiende a la tarjeta). */}
-                  <span className={ev.verMas} aria-hidden="true">
-                    {d.botones.verComoFunciona} <Icono nombre="flecha" tamano={18} />
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-          <Link href={ruta('/eventos', idioma)} className={ui.enlace}>
-            {d.botones.verTodosEventos} <Icono nombre="flecha" tamano={20} />
-          </Link>
-        </div>
-      </section>
+                    </h3>
+                    {sesion ? (
+                      <p className={ev.plazas}>{libres > 0 ? d.eventos.quedanPlazas(libres) : d.eventos.completo}</p>
+                    ) : (
+                      <>
+                        <p className={ev.plazas}>
+                          <Cuando evento={e} idioma={idioma} />
+                        </p>
+                        {avisame && (
+                          <Link className={`${ui.boton} ${ev.accion}`} href={`${ruta(`/eventos/${e.slug}`, idioma)}#avisame`}>
+                            {d.botones.avisame}
+                          </Link>
+                        )}
+                      </>
+                    )}
+                    {/* Toda la tarjeta es enlace a la ficha (el del título se extiende a la tarjeta). */}
+                    <span className={ev.verMas} aria-hidden="true">
+                      {d.botones.verComoFunciona} <Icono nombre="flecha" tamano={18} />
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            <Link href={ruta('/eventos', idioma)} className={ui.enlace}>
+              {d.botones.verTodosEventos} <Icono nombre="flecha" tamano={20} />
+            </Link>
+          </div>
+        </section>
+      )}
 
       {/* 4. Tablón de compraventa */}
       <section className={ui.seccion} aria-labelledby="tablon">
         <div className={ui.contenedor}>
-          <p className={ui.etiqueta}>{c.tablonEtiqueta[idioma]}</p>
+          {t('inicio.tablonEtiqueta') && <p className={ui.etiqueta}>{t('inicio.tablonEtiqueta')}</p>}
           <h2 id="tablon" className={estilos.h2}>
-            {c.tablonTitulo[idioma]}
+            {t('inicio.tablonTitulo') ?? d.menu.tablon}
           </h2>
-          <p className={ui.texto} style={{ margin: '16px 0 24px' }}>
-            {c.tablonVacio[idioma]}
-          </p>
+          {t('inicio.tablonVacio') && (
+            <p className={ui.texto} style={{ margin: '16px 0 24px' }}>
+              {t('inicio.tablonVacio')}
+            </p>
+          )}
           <div className={ui.botones}>
             <Link href={ruta('/tablon', idioma)} className={ui.boton}>
               {d.botones.verTablon}
@@ -185,12 +205,10 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
         <div className={ui.contenedor}>
           <div className={`${ui.tarjeta} ${ui.pila}`}>
             <h2 id="visita" className={estilos.h2}>
-              {c.visitaTitulo[idioma]}
+              {t('inicio.visitaTitulo') ?? d.menu.dondeEstamos}
             </h2>
-            <p>
-              {ajustes.direccion.calle} · {ajustes.direccion.ciudad}
-            </p>
-            <p className={ui.texto}>{resumenHorario(idioma)}</p>
+            {direccion && <p>{direccion}</p>}
+            <p className={ui.texto}>{resumenHorario(ajustes, idioma)}</p>
             <Link href={ruta('/donde-estamos', idioma)} className={ui.enlace}>
               {d.botones.comoLlegar} <Icono nombre="flecha" tamano={20} />
             </Link>
