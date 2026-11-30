@@ -16,3 +16,4 @@ next-env.d.ts
 # Sistema
 .DS_Store
 npm-debug.log*
+public/subidas/

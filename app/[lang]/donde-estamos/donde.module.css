@@ -71,3 +71,20 @@
     align-items: start;
   }
 }
+
+.h3 {
+  font-size: 22px;
+  margin: 20px 0 8px;
+}
+
+.cierres {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  color: var(--texto-2);
+}
+
+.cierres li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--linea);
+}
