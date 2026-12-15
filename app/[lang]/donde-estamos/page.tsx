@@ -1,24 +1,31 @@
 import { Fragment } from 'react';
 import type { Idioma } from '@/content/tipos';
-import { ajustes, contenidos } from '@/content/contenido';
 import { Foto } from '@/components/Foto';
 import { MapaDiferido } from '@/components/MapaDiferido';
+import { datosWeb } from '@/lib/datos';
 import { diccionario } from '@/lib/i18n';
-import { diasSemana, enlacesContacto, tramos } from '@/lib/formato';
-import { metadatos } from '@/lib/sitio';
+import { diasSemana, enlacesContacto, fechaLarga, proximosCierres, tramos } from '@/lib/formato';
+import { metadatosWeb } from '@/lib/sitio';
 import ui from '@/components/ui.module.css';
 import estilos from './donde.module.css';
 
 export async function generateMetadata({ params }: PageProps<'/[lang]/donde-estamos'>) {
   const idioma = (await params).lang as Idioma;
-  return metadatos(idioma, '/donde-estamos', contenidos.dondeEstamos.titulo[idioma]);
+  const { c } = await datosWeb();
+  return metadatosWeb(idioma, '/donde-estamos', c.texto('dondeEstamos.titulo')?.[idioma]);
 }
 
 export default async function DondeEstamos({ params }: PageProps<'/[lang]/donde-estamos'>) {
   const idioma = (await params).lang as Idioma;
   const d = diccionario(idioma);
+  const { c, ajustes } = await datosWeb();
+  const t = (k: string) => c.texto(`dondeEstamos.${k}`)?.[idioma];
   const { direccion } = ajustes;
-  const e = enlacesContacto();
+  const lineaDireccion = [direccion.calle, [direccion.codigoPostal, direccion.ciudad].filter(Boolean).join(' ')]
+    .filter(Boolean)
+    .join(' · ');
+  const cierres = proximosCierres(ajustes);
+  const e = enlacesContacto(ajustes);
   // Solo los datos de contacto que existen.
   const filas = [
     { dt: d.donde.telefono, enlace: e.telefono, externo: false },
@@ -31,20 +38,22 @@ export default async function DondeEstamos({ params }: PageProps<'/[lang]/donde-
   return (
     <div className={ui.contenedor}>
       <header className={ui.cabeceraPagina}>
-        <h1>{contenidos.dondeEstamos.titulo[idioma]}</h1>
+        <h1>{t('titulo') ?? d.menu.dondeEstamos}</h1>
       </header>
 
       <div className={estilos.rejilla}>
         <div className={ui.pila}>
-          <MapaDiferido
-            src={ajustes.mapaIncrustado}
-            titulo={d.donde.tituloMapa}
-            boton={d.donde.cargarMapa}
-            aviso={d.donde.avisoMapa}
-          />
+          {ajustes.mapaIncrustado && (
+            <MapaDiferido
+              src={ajustes.mapaIncrustado}
+              titulo={d.donde.tituloMapa}
+              boton={d.donde.cargarMapa}
+              aviso={d.donde.avisoMapa}
+            />
+          )}
           <Foto
-            foto={contenidos.dondeEstamos.fotoFachada}
-            alt={contenidos.dondeEstamos.fotoFachadaAlt[idioma]}
+            foto={c.foto('dondeEstamos.fotoFachada')}
+            alt={t('fotoFachadaAlt') ?? ''}
             sizes="(min-width: 1100px) 518px, (min-width: 900px) 47vw, calc(100vw - 40px)"
           />
         </div>
@@ -54,12 +63,12 @@ export default async function DondeEstamos({ params }: PageProps<'/[lang]/donde-
             <h2 id="direccion" className="sr-only">
               {d.donde.direccion}
             </h2>
-            <p className={estilos.direccion}>
-              {direccion.calle} · {direccion.codigoPostal} {direccion.ciudad}
-            </p>
-            <a href={ajustes.enlaceMapa} className={ui.boton} target="_blank" rel="noopener noreferrer">
-              {d.botones.comoLlegar}
-            </a>
+            {lineaDireccion && <p className={estilos.direccion}>{lineaDireccion}</p>}
+            {ajustes.enlaceMapa && (
+              <a href={ajustes.enlaceMapa} className={ui.boton} target="_blank" rel="noopener noreferrer">
+                {d.botones.comoLlegar}
+              </a>
+            )}
           </section>
 
           <section className={ui.tarjeta} aria-labelledby="horario">
@@ -77,13 +86,27 @@ export default async function DondeEstamos({ params }: PageProps<'/[lang]/donde-
                 {diasSemana.map((dia) => (
                   <tr key={dia}>
                     <th scope="row">{d.eventos.dias[dia]}</th>
-                    <td>{ajustes.horario[dia].length ? tramos(ajustes.horario[dia], idioma) : d.donde.cerrado}</td>
+                    <td>{ajustes.horario[dia]?.length ? tramos(ajustes.horario[dia], idioma) : d.donde.cerrado}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            {cierres.length > 0 && (
+              <>
+                <h3 className={estilos.h3}>{d.cierres.titulo}</h3>
+                <ul className={estilos.cierres}>
+                  {cierres.map((x) => (
+                    <li key={x.fecha}>
+                      <strong>{fechaLarga(x.fecha, idioma)}</strong> · {d.cierres.cerrado}
+                      {x.motivo ? ` · ${x.motivo[idioma]}` : ''}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </section>
 
+          {filas.length > 0 && (
           <section className={ui.tarjeta} aria-labelledby="contacto">
             <h2 id="contacto" className={estilos.h2}>
               {d.donde.contacto}
@@ -101,6 +124,7 @@ export default async function DondeEstamos({ params }: PageProps<'/[lang]/donde-
               ))}
             </dl>
           </section>
+          )}
         </div>
       </div>
     </div>

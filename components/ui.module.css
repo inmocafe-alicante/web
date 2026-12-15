@@ -256,3 +256,14 @@
     font-size: 56px;
   }
 }
+
+.error {
+  color: #f2b8a0;
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.casilla a {
+  color: var(--texto);
+  text-underline-offset: 3px;
+}

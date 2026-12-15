@@ -8,14 +8,20 @@ import '../globals.css';
 
 const titulo = Cormorant_Garamond({
   subsets: ['latin'],
-  weight: ['500', '600', '700'],
+  weight: ['600'],
   variable: '--fuente-titulo',
   display: 'swap',
 });
 const texto = Inter({ subsets: ['latin'], weight: ['400', '600'], variable: '--fuente-texto', display: 'swap' });
-const nota = Caveat({ subsets: ['latin'], weight: ['500', '600', '700'], variable: '--fuente-nota', display: 'swap' });
+// Notas a mano: decorativas y cortas; no se precargan para no competir con la foto principal.
+const nota = Caveat({ subsets: ['latin'], weight: ['600'], variable: '--fuente-nota', display: 'swap', preload: false });
 
-export const dynamicParams = false;
+// Sin `dynamicParams = false`: bloquearía los eventos creados después de compilar.
+// Los idiomas desconocidos dan 404 en el propio layout (esIdioma).
+
+// Las páginas se generan con los datos del panel y se regeneran al guardar en él
+// (updateTag). Además, cada hora, para que las fechas pasadas dejen de salir.
+export const revalidate = 3600;
 
 export function generateStaticParams() {
   return idiomas.map((lang) => ({ lang }));

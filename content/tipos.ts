@@ -1,10 +1,9 @@
 /**
- * Tipos del contenido de la web. Siguen la forma de las tablas de la fase 2
- * (§6.2 de las instrucciones), para pasar los datos al panel sin rehacer páginas.
+ * Tipos del contenido de la web. Siguen las tablas de §6.2 (db/esquema.ts).
  *
- * Regla de los huecos: un valor `null` es un dato que falta. En Preview se ve
- * como hueco (`[HORA]`, `PENDIENTE DE ARIADNA`…) y en producción bloquea la
- * compilación (scripts/comprobar-huecos.mts).
+ * Regla de los huecos (§0, regla 4): un valor `null` es un dato que falta. En la
+ * web no se muestra (se oculta el elemento entero); se lista en el panel
+ * («Datos pendientes») y en `npm run huecos`.
  */
 
 export type Idioma = 'es' | 'en';
@@ -14,11 +13,10 @@ export type Texto = { es: string; en: string };
 
 /**
  * Foto del contenido. `foco` es el punto de interés (CSS `object-position`):
- * qué parte de la foto se conserva si hay que recortarla. Se podrá cambiar
- * desde el panel.
+ * qué parte de la foto se conserva si hay que recortarla.
  */
 export interface FotoContenido {
-  /** Ruta dentro de /public. */
+  /** Ruta dentro de /public o dirección de Vercel Blob. */
   src: string;
   /** «50% 50%» = centro. */
   foco: string;
@@ -26,44 +24,52 @@ export interface FotoContenido {
 
 export type DiaSemana = 'lunes' | 'martes' | 'miercoles' | 'jueves' | 'viernes' | 'sabado' | 'domingo';
 
-/** Tabla `eventos`. */
+export type EstadoEvento = 'activo' | 'oculto' | 'archivado';
+
+/** Tabla `eventos` (tipo de evento). */
 export interface Evento {
+  id: number;
   slug: string;
   orden: number;
-  activo: boolean;
+  /** activo = en la web; oculto = solo en el panel; archivado = guardado aparte. */
+  estado: EstadoEvento;
   nombre: Texto;
   /** Nota a mano (Caveat) encima del nombre. */
-  nota: Texto;
+  nota: Texto | null;
   entradilla: Texto;
+  paraQuien: Texto | null;
   pasos: Texto[];
   /** Día habitual. `null` = sin confirmar → «Día y hora por anunciar». */
   diaSemana: DiaSemana | null;
   /** Hora habitual, «19:00». `null` = sin decidir (D5). */
   hora: string | null;
-  duracionMinutos: number;
+  duracionMinutos: number | null;
   precioEuros: number | null;
   /** Qué incluye la entrada. */
-  incluye: Texto;
-  aforoPorDefecto: number;
+  incluye: Texto | null;
+  aforoPorDefecto: number | null;
   /** Cupo de plazas que se ofrece en la web. `null` = sin decidir. */
   plazasWebPorDefecto: number | null;
-  /** `null` = foto pendiente. */
   foto: FotoContenido | null;
-  fotoAlt: Texto;
+  fotoAlt: Texto | null;
 }
+
+export type EstadoSesion = 'abierta' | 'cerrada' | 'cancelada';
 
 /** Tabla `sesiones` (días de evento). */
 export interface Sesion {
-  evento: string;
+  id: number;
+  eventoId: number;
   /** AAAA-MM-DD */
   fecha: string;
   horaInicio: string;
-  horaFin: string;
+  horaFin: string | null;
   aforo: number;
   plazasWeb: number;
-  /** Plazas ya ocupadas (en la fase 3 sale de `inscripciones`). */
+  /** Plazas ya ocupadas (inscripciones confirmadas; fase 3). */
   ocupadas: number;
-  estado: 'abierta' | 'cerrada' | 'cancelada';
+  estado: EstadoSesion;
+  notas: string | null;
 }
 
 export interface Tramo {
@@ -71,15 +77,26 @@ export interface Tramo {
   cierra: string;
 }
 
+export interface CierreEspecial {
+  /** AAAA-MM-DD */
+  fecha: string;
+  motivo: Texto | null;
+}
+
+export interface Carta {
+  src: string;
+  tipo: 'pdf' | 'imagen';
+}
+
 /** Tabla `ajustes`. */
 export interface Ajustes {
-  direccion: { calle: string; codigoPostal: string; ciudad: string };
+  direccion: { calle: string | null; codigoPostal: string | null; ciudad: string | null };
   /** Enlace «Cómo llegar». */
-  enlaceMapa: string;
+  enlaceMapa: string | null;
   /** Dirección del mapa incrustado (solo se carga al pulsar). */
-  mapaIncrustado: string;
+  mapaIncrustado: string | null;
   horario: Record<DiaSemana, Tramo[]>;
-  cierresEspeciales: { fecha: string; motivo: Texto }[];
+  cierresEspeciales: CierreEspecial[];
   contacto: {
     telefono: string | null;
     whatsapp: string | null;
@@ -87,19 +104,23 @@ export interface Ajustes {
     instagram: string | null;
     tiktok: string | null;
   };
-  /** Carta (PDF o imagen) en /public. */
-  carta: string | null;
+  carta: Carta | null;
+  tablon: {
+    categorias: Texto[];
+    duracionDias: number | null;
+  };
 }
 
-/** Fila de la tabla `contenidos`: página › bloque › texto ES/EN. */
-export type Contenido = Texto | null;
+export type TipoPlantilla =
+  | 'avisame_confirmar'
+  | 'inscripcion_confirmada'
+  | 'recordatorio'
+  | 'fecha_nueva'
+  | 'anuncio_aprobado'
+  | 'anuncio_rechazado';
 
-export interface SeccionLegal {
-  titulo: Texto;
-  texto: Contenido;
-}
-
-export interface PaginaLegal {
-  titulo: Texto;
-  secciones: SeccionLegal[];
+export interface Plantilla {
+  tipo: TipoPlantilla;
+  asunto: Texto;
+  texto: Texto;
 }
