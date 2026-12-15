@@ -50,7 +50,7 @@ export const es = {
     quedanPlazas: (n: number) => (n === 1 ? 'Queda 1 plaza' : `Quedan ${n} plazas`),
     completo: 'Completo',
     horas: (h: number) => (h === 1 ? '1 hora' : `${h} horas`),
-    horasMinutos: (h: number, m: number) => `${h} h ${m}`,
+    horasMinutos: (h: number, m: number) => `${h} h ${m} min`,
     minutos: (m: number) => `${m} minutos`,
     paraQuien: 'Para quién es',
     precio: (euros: number) => `${euros} €`,

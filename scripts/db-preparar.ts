@@ -9,10 +9,10 @@
  */
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
-import { sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { Pool } from 'pg';
 import * as esquema from '../db/esquema';
-import { semillaAjustes, semillaContenidos, semillaEventos, semillaPlantillas } from '../db/semilla';
+import { cambiosDeSemilla, semillaAjustes, semillaContenidos, semillaEventos, semillaPlantillas } from '../db/semilla';
 
 const url = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
 if (!url) {
@@ -29,6 +29,17 @@ try {
 
   const filas = Object.entries(semillaContenidos).map(([clave, valor]) => ({ clave, valor }));
   const nuevos = await db.insert(esquema.contenidos).values(filas).onConflictDoNothing().returning({ clave: esquema.contenidos.clave });
+
+  // Textos iniciales cambiados: solo si siguen sin tocar en el panel.
+  let cambiados = 0;
+  for (const c of cambiosDeSemilla) {
+    const r = await db
+      .update(esquema.contenidos)
+      .set({ valor: c.despues, actualizado: new Date() })
+      .where(and(eq(esquema.contenidos.clave, c.clave), sql`${esquema.contenidos.valor} = ${JSON.stringify(c.antes)}::jsonb`))
+      .returning({ clave: esquema.contenidos.clave });
+    cambiados += r.length;
+  }
 
   const nuevasPlantillas = await db
     .insert(esquema.plantillasCorreo)
@@ -55,7 +66,7 @@ try {
   }
 
   console.log(
-    `✓ Semilla: ${nuevos.length} bloques de contenido, ${nuevasPlantillas.length} plantillas, ` +
+    `✓ Semilla: ${nuevos.length} bloques de contenido (${cambiados} textos iniciales actualizados), ${nuevasPlantillas.length} plantillas, ` +
       `${ajustesNuevos.length ? 'ajustes' : 'ajustes ya estaban'}, ${eventosNuevos} eventos.`,
   );
 } catch (e) {

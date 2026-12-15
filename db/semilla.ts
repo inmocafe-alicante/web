@@ -174,7 +174,7 @@ export const semillaContenidos: MapaContenidos = {
   "inicio.cafeTitulo": {"es":"Una cafetería de verdad","en":"A real café"},
   "inicio.cafeTexto": {"es":"Cafés, desayunos, tostadas, batidos y crepes. Mesas, wifi y enchufes.","en":"Coffee, breakfast, toast, milkshakes and crêpes. Tables, wifi and sockets."},
   "inicio.resultadoTitulo": {"es":"Tu espacio para tomar algo, trabajar y conocer gente","en":"Your place to have a drink, work and meet people"},
-  "inicio.eventosEtiqueta": {"es":"Esta semana","en":"This week"},
+  "inicio.eventosEtiqueta": {"es":"Próximos eventos","en":"Upcoming events"},
   "inicio.eventosTitulo": {"es":"Próximos eventos","en":"Upcoming events"},
   "inicio.tablonEtiqueta": {"es":"Tablón de compraventa","en":"Buy & sell noticeboard"},
   "inicio.tablonTitulo": {"es":"Lo último del tablón","en":"Latest on the noticeboard"},
@@ -189,10 +189,10 @@ export const semillaContenidos: MapaContenidos = {
   "inicio.acceso4Titulo": {"es":"Tablón","en":"Noticeboard"},
   "inicio.acceso4Subtitulo": {"es":"Compra y vende","en":"Buy and sell"},
   "eventos.etiqueta": {"es":"Eventos","en":"Events"},
-  "eventos.titulo": {"es":"Cada semana, tres eventos","en":"Three events every week"},
+  "eventos.titulo": {"es":"Cada semana, un plan para conocer gente","en":"Every week, a plan to meet people"},
   "eventos.texto": {"es":"Elige el que te interesa. La entrada incluye dos bebidas y algo para picar.","en":"Choose the one you like. Entry includes two drinks and something to snack on."},
   "eventos.avisameTitulo": {"es":"Avísame de los próximos","en":"Let me know about the next ones"},
-  "eventos.avisameTexto": {"es":"Déjanos tu correo y te escribimos cuando haya fecha.","en":"Leave us your email and we will write to you when there is a date."},
+  "eventos.avisameTexto": {"es":"Déjanos tu correo y te avisamos de las próximas fechas.","en":"Leave us your email and we'll let you know about the next dates."},
   "espacio.nota": {"es":"pasa y quédate","en":"come in and stay"},
   "espacio.titulo": {"es":"El espacio","en":"The space"},
   "espacio.fotoBarra": {"src":"/fotos/espacio-barra.jpg","foco":"32% 38%"},
@@ -252,6 +252,34 @@ export const semillaContenidos: MapaContenidos = {
   "legal.normas-del-tablon.s3.titulo": {"es":"Responsabilidad","en":"Liability"},
   "legal.normas-del-tablon.s3.texto": null,
 };
+
+// ─── cambios de texto inicial en bases de datos ya creadas ────────────────
+// Si un bloque conserva EXACTAMENTE el texto inicial anterior (nadie lo ha
+// cambiado en el panel), se cambia por el nuevo. Si alguien lo editó, se respeta.
+export const cambiosDeSemilla: { clave: string; antes: Texto; despues: Texto }[] = [
+  // Ariadna, 15/12
+  {
+    clave: 'inicio.eventosEtiqueta',
+    antes: { es: 'Esta semana', en: 'This week' },
+    despues: { es: 'Próximos eventos', en: 'Upcoming events' },
+  },
+  {
+    clave: 'eventos.titulo',
+    antes: { es: 'Cada semana, tres eventos', en: 'Three events every week' },
+    despues: { es: 'Cada semana, un plan para conocer gente', en: 'Every week, a plan to meet people' },
+  },
+  {
+    clave: 'eventos.avisameTexto',
+    antes: {
+      es: 'Déjanos tu correo y te escribimos cuando haya fecha.',
+      en: 'Leave us your email and we will write to you when there is a date.',
+    },
+    despues: {
+      es: 'Déjanos tu correo y te avisamos de las próximas fechas.',
+      en: "Leave us your email and we'll let you know about the next dates.",
+    },
+  },
+];
 
 // ─── plantillas de correo ─────────────────────────────────────────────────
 // BORRADOR redactado por Code; se revisan y cambian en el panel › Ajustes.

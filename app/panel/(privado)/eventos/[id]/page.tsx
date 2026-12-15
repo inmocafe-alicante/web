@@ -75,7 +75,7 @@ export default async function EventoPanel({ params, searchParams }: PageProps<'/
 }
 
 function TablaSesiones({ sesiones, eventoId, pasadas }: { sesiones: ReturnType<typeof aSesion>[]; eventoId: number; pasadas?: boolean }) {
-  const estados = { abierta: 'Abierta', cerrada: 'Cerrada', cancelada: 'Cancelada' };
+  const estados = { abierta: 'Abierta', cerrada: 'Completo', cancelada: 'Cancelada' };
   return (
     <div className={p.tablaScroll}>
       <table className={p.tabla}>
@@ -116,14 +116,14 @@ function TablaSesiones({ sesiones, eventoId, pasadas }: { sesiones: ReturnType<t
                     <form action={estadoSesion}>
                       <input type="hidden" name="sesionId" value={s.id} />
                       <input type="hidden" name="estado" value="cerrada" />
-                      <button className={p.botonPeq}>Cerrar</button>
+                      <button className={p.botonPeq}>Marcar como completo</button>
                     </form>
                   )}
                   {!pasadas && s.estado === 'cerrada' && (
                     <form action={estadoSesion}>
                       <input type="hidden" name="sesionId" value={s.id} />
                       <input type="hidden" name="estado" value="abierta" />
-                      <button className={p.botonPeq}>Abrir</button>
+                      <button className={p.botonPeq}>Volver a abrir</button>
                     </form>
                   )}
                 </div>

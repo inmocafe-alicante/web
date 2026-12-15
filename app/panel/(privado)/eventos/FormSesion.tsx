@@ -29,7 +29,7 @@ export function FormSesion({ eventoId, sesionId, inicial }: { eventoId: number; 
           <label htmlFor="c-estado-s">Estado</label>
           <select id="c-estado-s" name="estado" defaultValue={v.estado}>
             <option value="abierta">Abierta</option>
-            <option value="cerrada">Cerrada (se ve como «Completo»)</option>
+            <option value="cerrada">Completo (no admite a más gente)</option>
             <option value="cancelada">Cancelada (no se ve)</option>
           </select>
         </div>

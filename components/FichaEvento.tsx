@@ -90,7 +90,7 @@ export function FichaEvento({ evento, sesiones, idioma, c, avisame }: Props) {
           <ul className={estilos.fechas}>
             {proximas.map((s) => {
               const libres = plazasLibres(s);
-              // La inscripción («Apúntate») llega en la fase 3: hasta entonces, fecha y plazas.
+              // Hasta la fase 3, cada fecha lleva «Avísame»; en la fase 3, «Apúntate».
               return (
                 <li key={s.id} className={ui.tarjeta2}>
                   <p className={estilos.fecha}>
@@ -98,6 +98,11 @@ export function FichaEvento({ evento, sesiones, idioma, c, avisame }: Props) {
                     {s.horaFin ? `–${s.horaFin}` : ''}
                   </p>
                   <p className={estilos.plazas}>{libres > 0 ? d.eventos.quedanPlazas(libres) : d.eventos.completo}</p>
+                  {avisame && (
+                    <a className={ui.boton} href="#avisame">
+                      {d.botones.avisame}
+                    </a>
+                  )}
                 </li>
               );
             })}

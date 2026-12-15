@@ -9,6 +9,7 @@ import { ETIQUETA_WEB } from '@/lib/datos';
 import { aEvento } from '@/lib/convertir';
 import { requerirUsuario } from '@/lib/panel/auth';
 import { registrar } from '@/lib/panel/registro';
+import { cancelarSesiones } from '@/lib/panel/cancelaciones';
 import { aSlug, bilingue, decimal, entero, ErrorFormulario, foto, hora, texto, valoresDe } from '@/lib/panel/formularios';
 
 export type EstadoFormPanel = { error?: string; valores?: Record<string, string> };
@@ -118,11 +119,15 @@ export async function guardarSesion(_p: EstadoFormPanel, form: FormData): Promis
       estado: ESTADOS_SESION.includes(estado) ? estado : 'abierta',
     };
     if (sesionId) {
+      // Cancelar pasa por cancelarSesiones (avisa a los inscritos, fase 3).
+      const cancelar = valores.estado === 'cancelada';
+      const [antes] = await db().select().from(esquema.sesiones).where(eq(esquema.sesiones.id, sesionId));
       await db()
         .update(esquema.sesiones)
-        .set(valores)
+        .set(cancelar ? { ...valores, estado: antes?.estado ?? 'abierta' } : valores)
         .where(and(eq(esquema.sesiones.id, sesionId), eq(esquema.sesiones.eventoId, eventoId)));
       await registrar(u.id, 'Fecha editada', `${ev.nombre.es} · ${fecha}`);
+      if (cancelar) await cancelarSesiones([sesionId], u.id, 'desde el panel');
     } else {
       await db().insert(esquema.sesiones).values({ ...valores, eventoId });
       await registrar(u.id, 'Fecha añadida', `${ev.nombre.es} · ${fecha}`);
@@ -141,6 +146,13 @@ export async function estadoSesion(form: FormData) {
   const sesionId = Number(form.get('sesionId'));
   const estado = String(form.get('estado')) as EstadoSesion;
   if (!ESTADOS_SESION.includes(estado)) return;
+  if (estado === 'cancelada') {
+    const [s] = await db().select().from(esquema.sesiones).where(eq(esquema.sesiones.id, sesionId));
+    if (!s) return;
+    await cancelarSesiones([s.id], u.id, 'desde el panel');
+    updateTag(ETIQUETA_WEB);
+    redirect(`/panel/eventos/${s.eventoId}?ok=guardado#fechas`);
+  }
   const [s] = await db()
     .update(esquema.sesiones)
     .set({ estado })
@@ -148,7 +160,8 @@ export async function estadoSesion(form: FormData) {
     .returning();
   if (s) {
     const [ev] = await db().select().from(esquema.eventos).where(eq(esquema.eventos.id, s.eventoId));
-    await registrar(u.id, `Fecha ${estado}`, `${ev ? aEvento(ev).nombre.es : ''} · ${s.fecha}`);
+    const accion = { abierta: 'Fecha vuelta a abrir', cerrada: 'Fecha marcada como completa', cancelada: 'Fecha cancelada' }[estado];
+    await registrar(u.id, accion, `${ev ? aEvento(ev).nombre.es : ''} · ${s.fecha}`);
     updateTag(ETIQUETA_WEB);
     redirect(`/panel/eventos/${s.eventoId}?ok=guardado#fechas`);
   }

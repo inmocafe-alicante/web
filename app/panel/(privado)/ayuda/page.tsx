@@ -12,7 +12,7 @@ const TAREAS: { titulo: string; pasos: React.ReactNode[] }[] = [
       </>,
       'Abre «Añadir una fecha», elige el día y la hora y revisa el aforo y las plazas que se ofrecen en la web.',
       'Pulsa «Añadir la fecha». Sale enseguida en la web, en la ficha del evento y en la portada.',
-      'Para que no se apunte más gente, pulsa «Cerrar» (sale como «Completo»). Para quitarla, edítala y cancélala.',
+      'Para que no se apunte más gente, pulsa «Marcar como completo» (y «Volver a abrir» para deshacerlo). Para quitarla, edítala y cancélala.',
     ],
   },
   {

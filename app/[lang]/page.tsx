@@ -30,6 +30,13 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
     (a) => a.titulo,
   );
   const direccion = [ajustes.direccion.calle, ajustes.direccion.ciudad].filter(Boolean).join(' · ');
+  // Primero los eventos con fecha, por fecha; después los de «Fecha por anunciar» (por su orden).
+  const tarjetas = eventos
+    .map((e) => ({ e, sesion: proximasSesiones(e, sesiones)[0] }))
+    .sort((a, b) => {
+      if (a.sesion && b.sesion) return (a.sesion.fecha + a.sesion.horaInicio.padStart(5, '0')).localeCompare(b.sesion.fecha + b.sesion.horaInicio.padStart(5, '0'));
+      return a.sesion ? -1 : b.sesion ? 1 : 0;
+    });
 
   return (
     <>
@@ -133,8 +140,7 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
               {t('inicio.eventosTitulo') ?? d.menu.eventos}
             </h2>
             <ul className={ev.lista}>
-              {eventos.map((e) => {
-                const sesion = proximasSesiones(e, sesiones)[0];
+              {tarjetas.map(({ e, sesion }) => {
                 const libres = sesion ? plazasLibres(sesion) : 0;
                 return (
                   <li key={e.slug} className={ev.tarjeta}>
@@ -146,19 +152,14 @@ export default async function Inicio({ params }: PageProps<'/[lang]'>) {
                         {e.nombre[idioma]}
                       </Link>
                     </h3>
-                    {sesion ? (
-                      <p className={ev.plazas}>{libres > 0 ? d.eventos.quedanPlazas(libres) : d.eventos.completo}</p>
-                    ) : (
-                      <>
-                        <p className={ev.plazas}>
-                          <Cuando evento={e} idioma={idioma} />
-                        </p>
-                        {avisame && (
-                          <Link className={`${ui.boton} ${ev.accion}`} href={`${ruta(`/eventos/${e.slug}`, idioma)}#avisame`}>
-                            {d.botones.avisame}
-                          </Link>
-                        )}
-                      </>
+                    <p className={ev.plazas}>
+                      {sesion ? (libres > 0 ? d.eventos.quedanPlazas(libres) : d.eventos.completo) : <Cuando evento={e} idioma={idioma} />}
+                    </p>
+                    {/* Hasta la fase 3, también con fecha: «Avísame». En la fase 3, con fecha, «Apúntate». */}
+                    {avisame && (
+                      <Link className={`${ui.boton} ${ev.accion}`} href={`${ruta(`/eventos/${e.slug}`, idioma)}#avisame`}>
+                        {d.botones.avisame}
+                      </Link>
                     )}
                     {/* Toda la tarjeta es enlace a la ficha (el del título se extiende a la tarjeta). */}
                     <span className={ev.verMas} aria-hidden="true">

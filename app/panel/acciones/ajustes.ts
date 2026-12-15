@@ -1,6 +1,6 @@
 'use server';
 
-import { eq } from 'drizzle-orm';
+import { and, asc, eq, ne, sql } from 'drizzle-orm';
 import { updateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { Ajustes, DiaSemana, Texto, TipoPlantilla, Tramo } from '@/content/tipos';
@@ -11,6 +11,7 @@ import { requerirUsuario } from '@/lib/panel/auth';
 import { registrar } from '@/lib/panel/registro';
 import { bilingue, entero, ErrorFormulario, hora, texto, valoresDe } from '@/lib/panel/formularios';
 import type { EstadoFormPanel } from './eventos';
+import { cancelarSesiones } from '@/lib/panel/cancelaciones';
 
 async function leer(): Promise<Ajustes> {
   const [fila] = await db().select().from(esquema.ajustes).where(eq(esquema.ajustes.id, 1));
@@ -78,12 +79,43 @@ export async function guardarAjustes(_p: EstadoFormPanel, form: FormData): Promi
   redirect('/panel/ajustes?ok=guardado');
 }
 
-export async function anadirCierre(_p: EstadoFormPanel, form: FormData): Promise<EstadoFormPanel> {
+export type SesionEnCierre = { id: number; evento: string; hora: string; inscritos: number };
+export type EstadoCierre = EstadoFormPanel & { sesiones?: SesionEnCierre[] };
+
+export async function anadirCierre(_p: EstadoCierre, form: FormData): Promise<EstadoCierre> {
   const u = await requerirUsuario();
+  let destino = '/panel/ajustes?ok=guardado#cierres';
   try {
     const fecha = texto(form, 'fecha');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) throw new ErrorFormulario('Elige la fecha del cierre.');
     const motivo = bilingue(form, 'motivo', 'Motivo');
+
+    // ¿Hay fechas de eventos ese día? Se avisa y se ofrece cancelarlas.
+    const sesiones: SesionEnCierre[] = (
+      await db()
+        .select({
+          id: esquema.sesiones.id,
+          evento: esquema.eventos.nombre,
+          hora: esquema.sesiones.horaInicio,
+          inscritos: sql<number>`(select count(*)::int from ${esquema.inscripciones} i where i.sesion_id = ${esquema.sesiones.id} and i.estado = 'confirmada')`,
+        })
+        .from(esquema.sesiones)
+        .innerJoin(esquema.eventos, eq(esquema.eventos.id, esquema.sesiones.eventoId))
+        .where(and(eq(esquema.sesiones.fecha, fecha), ne(esquema.sesiones.estado, 'cancelada')))
+        .orderBy(asc(esquema.sesiones.horaInicio))
+    ).map((s) => ({ ...s, evento: s.evento.es }));
+    const decision = texto(form, 'decision');
+    if (sesiones.length && decision !== 'cancelar' && decision !== 'mantener') {
+      return { sesiones, valores: valoresDe(form) };
+    }
+    if (sesiones.length && decision === 'cancelar') {
+      await cancelarSesiones(
+        sesiones.map((s) => s.id),
+        u.id,
+        `cierre especial${motivo ? `: ${motivo.es}` : ''}`,
+      );
+      destino = '/panel/ajustes?ok=cierre-cancelado#cierres';
+    }
     const a = await leer();
     const cierres = [...a.cierresEspeciales.filter((c) => c.fecha !== fecha), { fecha, motivo }].sort((x, y) => x.fecha.localeCompare(y.fecha));
     await escribir({ ...a, cierresEspeciales: cierres });
@@ -92,7 +124,7 @@ export async function anadirCierre(_p: EstadoFormPanel, form: FormData): Promise
     if (e instanceof ErrorFormulario) return { error: e.message, valores: valoresDe(form) };
     throw e;
   }
-  redirect('/panel/ajustes?ok=guardado#cierres');
+  redirect(destino);
 }
 
 export async function quitarCierre(form: FormData) {

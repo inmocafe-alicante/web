@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
-import { anadirCierre, guardarAjustes, guardarPlantilla } from '../../acciones/ajustes';
+import { anadirCierre, guardarAjustes, guardarPlantilla, type EstadoCierre } from '../../acciones/ajustes';
 import type { EstadoFormPanel } from '../../acciones/eventos';
 import { CampoBilingue, CampoTexto, MensajeError, type Valores } from '../componentes/Campos';
 import p from '../../panel.module.css';
@@ -109,17 +109,46 @@ export function FormAjustes({ inicial }: { inicial: Valores }) {
 }
 
 export function FormCierre() {
-  const { estado, enviar, enviando, v, clave } = useForm(anadirCierre, {});
+  const [estado, enviar, enviando] = useActionState<EstadoCierre, FormData>(anadirCierre, {});
+  const v = estado.valores ?? {};
+  const sesiones = estado.sesiones ?? [];
+  const inscritos = sesiones.reduce((t, s) => t + s.inscritos, 0);
   return (
-    <form action={enviar} className={p.form} key={clave}>
+    <form action={enviar} className={p.form} key={JSON.stringify(estado)}>
       <MensajeError texto={estado.error} />
       <CampoTexto nombre="fecha" etiqueta="Día" valores={v} tipo="date" requerido />
       <CampoBilingue nombre="motivo" etiqueta="Motivo (opcional)" valores={v} ayuda="Por ejemplo: Navidad / Christmas." />
-      <div>
-        <button type="submit" className={ui.botonSec} disabled={enviando}>
-          Añadir el cierre
-        </button>
-      </div>
+      {sesiones.length > 0 ? (
+        <div className={p.fallo} role="alert" style={{ fontWeight: 400 }}>
+          <p style={{ fontWeight: 600 }}>Ese día hay {sesiones.length === 1 ? 'una fecha de evento' : `${sesiones.length} fechas de eventos`}:</p>
+          <ul style={{ margin: '8px 0', paddingLeft: 20 }}>
+            {sesiones.map((s) => (
+              <li key={s.id}>
+                {s.evento} · {s.hora}
+                {s.inscritos > 0 ? ` · ${s.inscritos} inscritos` : ''}
+              </li>
+            ))}
+          </ul>
+          <p>
+            Si las cancelas, dejan de salir en la web
+            {inscritos > 0 ? ' y se avisa por correo a las personas inscritas' : ''}.
+          </p>
+          <div className={p.acciones} style={{ marginTop: 12 }}>
+            <button type="submit" name="decision" value="cancelar" className={ui.boton} disabled={enviando}>
+              Añadir el cierre y cancelar {sesiones.length === 1 ? 'esa fecha' : 'esas fechas'}
+            </button>
+            <button type="submit" name="decision" value="mantener" className={ui.botonSec} disabled={enviando}>
+              Añadir el cierre sin cancelarlas
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div>
+          <button type="submit" className={ui.botonSec} disabled={enviando}>
+            Añadir el cierre
+          </button>
+        </div>
+      )}
     </form>
   );
 }
