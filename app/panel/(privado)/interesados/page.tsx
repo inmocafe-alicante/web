@@ -47,7 +47,7 @@ export default async function Interesados({ searchParams }: PageProps<'/panel/in
       <Aviso searchParams={searchParams} />
       <h1>Interesados</h1>
       <p className={p.intro}>
-        Las personas que han pedido «Avísame» en cada evento. Solo cuentan las que han confirmado su correo. El botón «Avisar de
+        Las personas que han pedido «Avísame» en cada evento. Solo cuentan las que han confirmado su correo. «No han venido nunca» y «Ya han venido» miran la asistencia a las fechas de este evento. El botón «Avisar de
         una fecha nueva» llega con la herramienta de correo (fase 3); mientras, exporta la lista.
       </p>
       <nav className={p.pestanas} aria-label="Eventos">

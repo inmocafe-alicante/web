@@ -10,8 +10,7 @@
     "lint": "tsc --noEmit",
     "huecos": "tsx scripts/comprobar-huecos.ts --informe",
     "db:generar": "drizzle-kit generate",
-    "db:preparar": "tsx scripts/db-preparar.ts",
-    "panel:admin": "tsx scripts/crear-admin.ts"
+    "db:preparar": "tsx scripts/db-preparar.ts"
   },
   "engines": {
     "node": ">=22.18"

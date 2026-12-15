@@ -26,15 +26,13 @@ Ver `.env.example` (solo nombres). En Vercel: `DATABASE_URL` (Neon), `BLOB_READ_
 
 ## Primer administrador
 
-Se crea desde la consola; la contraseña se escribe ahí y no se guarda en ningún otro sitio. Hay que hacerlo una vez en cada base de datos (la de Preview y la de producción):
+Sin consola, desde la web:
 
-```bash
-npx vercel link
-npx vercel env pull .env.preview --environment=preview --git-branch=feat/panel-y-listas
-node --env-file=.env.preview node_modules/.bin/tsx scripts/crear-admin.ts info@inmocafealicante.com
-```
+1. En Vercel, crea la variable `PRIMER_ACCESO_CODIGO` (un código que solo sepas tú) y vuelve a desplegar.
+2. Abre `/panel/primer-acceso`, escribe el código, tu nombre y tu contraseña. Se crea el administrador `info@inmocafealicante.com` y entras.
+3. En cuanto existe un usuario, esa página da 404. Ya puedes borrar la variable.
 
-Para producción, lo mismo con `--environment=production` (y sin `--git-branch`). Borra el archivo `.env.preview` al terminar. Después, el resto del equipo se da de alta desde el panel › Usuarios.
+Hay que hacerlo una vez en cada base de datos (Preview y producción). El resto del equipo se da de alta desde el panel › Usuarios.
 
 ## Uso en local
 

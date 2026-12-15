@@ -6,16 +6,18 @@ export type EstadoInteresados = 'confirmado' | 'pendiente' | 'baja';
 
 /**
  * Interesados de un evento. «No han venido nunca» = sin ninguna asistencia
- * marcada en ningún evento de InmoCafé (la asistencia se marca en la fase 3).
+ * marcada en una fecha de ESE evento (la asistencia se marca en la fase 3).
  */
 export async function interesados(eventoId: number, filtro: FiltroInteresados, estado: EstadoInteresados) {
   const s = esquema.suscriptores;
   const i = esquema.inscripciones;
+  const se = esquema.sesiones;
   const asistio = exists(
     db()
       .select({ uno: sql`1` })
       .from(i)
-      .where(and(eq(i.correo, s.correo), eq(i.asistio, true))),
+      .innerJoin(se, eq(se.id, i.sesionId))
+      .where(and(eq(se.eventoId, s.eventoId), sql`lower(${i.correo}) = ${s.correo}`, eq(i.asistio, true))),
   );
   const condiciones: SQL[] = [eq(s.eventoId, eventoId), eq(s.estado, estado)];
   if (filtro === 'nunca') condiciones.push(not(asistio));

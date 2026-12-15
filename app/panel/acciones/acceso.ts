@@ -1,6 +1,6 @@
 'use server';
 
-import { and, eq, gt } from 'drizzle-orm';
+import { and, eq, gt, sql } from 'drizzle-orm';
 import { redirect } from 'next/navigation';
 import { db, esquema } from '@/lib/db';
 import { huella, ipAbreviada, limitar } from '@/lib/seguridad';
@@ -100,4 +100,38 @@ export async function fijarContrasena(_p: EstadoForm, form: FormData): Promise<E
   await db().delete(esquema.sesionesPanel).where(eq(esquema.sesionesPanel.usuarioId, u.id));
   await registrar(u.id, 'Contraseña creada o cambiada');
   redirect('/panel/entrar?ok=contrasena');
+}
+
+/**
+ * Primer administrador, sin consola: solo mientras no haya ningún usuario.
+ * El alta es atómica: si ya existe alguno (o se envía dos veces), no crea nada.
+ */
+export async function primerAcceso(_p: EstadoForm, form: FormData): Promise<EstadoForm> {
+  const { codigoCorrecto, CORREO_PRIMER_ADMIN, primerAccesoAbierto } = await import('@/lib/panel/primer-acceso');
+  if (!(await primerAccesoAbierto())) return { error: 'El primer acceso ya no está disponible.' };
+  if (!(await limitar(`primer-acceso:${await ipAbreviada()}`, 5, 900))) {
+    return { error: 'Demasiados intentos desde esta conexión. Espera 15 minutos.' };
+  }
+  if (!codigoCorrecto(String(form.get('codigo') ?? ''))) return { error: 'El código no es correcto.' };
+
+  const nombre = String(form.get('nombre') ?? '').trim();
+  const c1 = String(form.get('contrasena') ?? '');
+  const c2 = String(form.get('repetir') ?? '');
+  if (!nombre) return { error: 'Escribe tu nombre.' };
+  if (c1.length < LONGITUD_MINIMA) return { error: `La contraseña tiene que tener al menos ${LONGITUD_MINIMA} caracteres.` };
+  if (c1 !== c2) return { error: 'Las dos contraseñas no coinciden.' };
+
+  const hashContrasena = await cifrarContrasena(c1);
+  const creados = await db().execute(sql`
+    insert into ${esquema.usuariosPanel} (nombre, correo, papel, hash_contrasena, ultimo_acceso)
+    select ${nombre}, ${CORREO_PRIMER_ADMIN}, 'administrador', ${hashContrasena}, now()
+    where not exists (select 1 from ${esquema.usuariosPanel})
+    on conflict do nothing
+    returning id`);
+  const id = (creados.rows[0] as { id?: number } | undefined)?.id;
+  if (!id) return { error: 'El primer acceso ya no está disponible.' };
+
+  await registrar(id, 'Primer administrador creado desde /panel/primer-acceso');
+  await crearSesion(id);
+  redirect('/panel?ok=bienvenida');
 }
